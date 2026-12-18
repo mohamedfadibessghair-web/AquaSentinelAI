@@ -1,0 +1,42 @@
+# Base configuration for AquaSentinel AI
+# All paths relative to project root
+
+project:
+  name: "AquaSentinelAI"
+  version: "0.1.0"
+  seed: 42
+  device: "cpu"  # No GPU available
+
+paths:
+  root: "."
+  data_raw: "data/raw"
+  data_processed: "data/processed"
+  data_samples: "data/samples"
+  notebooks: "notebooks"
+  src: "src"
+  configs: "configs"
+  scripts: "scripts"
+  tests: "tests"
+  reports: "reports"
+  mlruns: "mlruns"
+  models: "models"
+  app: "app"
+
+# Logging
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "logs/aquasentinel.log"
+
+# MLflow
+mlflow:
+  tracking_uri: "file://${paths.root}/mlruns"
+  experiment_track_a: "track_a_classification"
+  experiment_track_b: "track_b_anomaly"
+
+# Random seeds for reproducibility
+seeds:
+  python: 42
+  numpy: 42
+  torch: 42
+  sklearn: 42

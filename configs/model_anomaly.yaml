@@ -1,0 +1,58 @@
+# Anomaly Detection Configuration (Track B)
+
+# Isolation Forest
+isolation_forest:
+  n_estimators: 200
+  max_samples: "auto"
+  contamination: 0.05
+  max_features: 1.0
+  bootstrap: false
+  n_jobs: 4
+  random_state: 42
+  verbose: 0
+
+# Shallow Autoencoder
+autoencoder:
+  input_dim: null  # Auto-detected
+  encoding_dims: [64, 32, 16]
+  decoding_dims: [16, 32, 64, null]  # Last dim = input_dim
+  activation: "relu"
+  dropout: 0.2
+  latent_activation: "linear"
+  learning_rate: 1e-3
+  batch_size: 256
+  epochs: 100
+  early_stopping_patience: 10
+  weight_decay: 1e-5
+  normal_quantile: 0.3  # Train on lowest 30% NDCI
+  device: "cpu"
+  verbose: true
+
+# Training
+training:
+  cv_strategy: "none"  # Unsupervised - no CV needed
+  val_split: 0.2
+
+# Evaluation
+evaluation:
+  # Temporal consistency
+  temporal_consistency:
+    min_persistence: 2  # months
+    seasonal_expected: [6, 7, 8, 9, 10]  # Jun-Oct
+
+  # Correlation with physical indices
+  index_correlation:
+    indices: ["NDCI", "FAI", "MNDWI"]
+    min_correlation: 0.3
+
+  # Anomaly score distribution
+  score_analysis:
+    contamination: 0.05
+    fit_gmm: true
+
+# MLflow
+mlflow:
+  experiment_name: "track_b_anomaly"
+  tags:
+    track: "B"
+    task: "unsupervised_anomaly_detection"

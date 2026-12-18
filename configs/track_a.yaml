@@ -1,0 +1,99 @@
+# Track A Configuration - Supervised Classification (Amfitrite + CAML)
+
+# Amfitrite Dataset (Hugging Face)
+amfitrite:
+  hf_dataset_id: "kostaspic/amfitrite-inland-waters-hab-sentinel2"
+  split: "train"  # Dataset only has train split
+  sample_size: 500  # Initial sample for exploration
+  cache_dir: "${paths.data_raw}/amfitrite"
+  output_parquet: "${paths.data_raw}/amfitrite/amfitrite_sample.parquet"
+
+  # Spectral bands available (Sentinel-2 L2A)
+  bands:
+    - "B01"  # 443nm - Coastal aerosol
+    - "B02"  # 490nm - Blue
+    - "B03"  # 560nm - Green
+    - "B04"  # 665nm - Red
+    - "B05"  # 705nm - Red Edge 1
+    - "B06"  # 740nm - Red Edge 2
+    - "B07"  # 783nm - Red Edge 3
+    - "B08"  # 842nm - NIR
+    - "B8A"  # 865nm - Narrow NIR
+    - "B09"  # 945nm - Water vapour
+    - "B11"  # 1610nm - SWIR 1
+    - "B12"  # 2190nm - SWIR 2
+  mask_bands:
+    - "SCL"  # Scene Classification Layer
+    - "WATER_MASK"  # Water mask if available
+
+  # Target classes (from CyFi algorithm)
+  classes:
+    - "Low"
+    - "Moderate"
+    - "High"
+  class_mapping:
+    "Low": 0
+    "Moderate": 1
+    "High": 2
+
+  # Spatial/Temporal grouping for CV (to prevent leakage)
+  group_column: "lake_id"  # or "h3_cell_id" if available
+  date_column: "acquisition_date"
+
+# CAML Dataset (NASA SeaBASS)
+caml:
+  source_url: "https://seabass.gsfc.nasa.gov/experiment/CAML"
+  local_path: "${paths.data_raw}/caml/caml.csv"
+  # Columns of interest (to be verified on download)
+  key_columns:
+    - "lat"
+    - "lon"
+    - "date"
+    - "cyanobacteria_abundance"
+    - "severity"
+    - "data_source"
+  # Geographic filter (optional - US only)
+  bbox: [-125, 24, -66, 50]  # Continental US
+
+# Preprocessing parameters (shared with Track B)
+preprocessing:
+  cloud_mask:
+    scl_cloud_classes: [3, 8, 9, 10, 11]  # Cloud, cirrus, shadow, etc.
+    scl_water_class: 6
+  water_mask:
+    mndwi_threshold: 0.0
+    use_scl_water: true
+  resampling:
+    target_resolution: 10  # meters
+    method: "bilinear"
+  tiling:
+    patch_size: 64  # pixels
+    stride: 32  # overlap
+
+# Spectral indices to compute
+spectral_indices:
+  - "NDCI"      # (B5-B4)/(B5+B4) - Chlorophyll-a
+  - "FAI"       # Floating Algal Index
+  - "CI_cyano"  # Cyanobacterial Index (B5/B4)
+  - "NDVI"      # (B8-B4)/(B8+B4)
+  - "MNDWI"     # (B3-B11)/(B3+B11)
+  - "NDWI"      # (B3-B8)/(B3+B8)
+  - "B5_B4_ratio"
+  - "B6_B5_ratio"
+  - "red_edge_slope"  # Linear slope B5-B7
+
+# Feature engineering
+features:
+  spectral_stats: ["mean", "std", "min", "max", "median", "q25", "q75"]
+  per_band: true
+  per_index: true
+
+# Cross-validation (SPATIAL + TEMPORAL - CRITICAL)
+cv:
+  strategy: "spatial_temporal"
+  n_splits: 5
+  spatial_groups: "lake_id"
+  temporal_column: "acquisition_date"
+  test_years: [2022, 2023]  # Held out for final test
+  val_years: [2021]         # Validation
+  train_years: [2019, 2020] # Training

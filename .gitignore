@@ -1,0 +1,64 @@
+# Data
+data/raw/
+data/processed/
+data/samples/*.parquet
+*.zarr/
+
+# Models & Checkpoints
+models/
+*.joblib
+*.pkl
+*.pt
+*.pth
+*.ckpt
+lightning_logs/
+
+# MLflow
+mlruns/
+mlflow.db
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+coverage.xml
+*.cover
+*.pyc
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb~
+
+# Environment
+venv/
+env/
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Reports (generated)
+reports/*.html
+reports/*.pdf
+
+# Temporary
+tmp/
+temp/
+*.tmp.venv/
+.venv/

@@ -1,0 +1,140 @@
+# Track B Configuration - Unsupervised Anomaly Detection (Lac Ichkeul, Tunisia)
+
+# Lake Ichkeul ROI
+ichkeul:
+  name: "Lac Ichkeul"
+  country: "Tunisia"
+  region: "Bizerte"
+  # Bounding box: [min_lon, min_lat, max_lon, max_lat]
+  # Approximate: 9.5-9.8°E, 37.0-37.3°N
+  bbox: [9.5, 37.0, 9.8, 37.3]
+  center: [9.63, 37.15]
+  area_km2: ~150  # Variable with water level
+
+  # Temporal range for Sentinel-2 L2A archive
+  date_range:
+    start: "2019-01-01"
+    end: "2024-12-31"
+  # Monthly sampling target
+  target_frequency: "monthly"
+  max_cloud_cover: 20  # percent
+
+# Planetary Computer STAC API
+planetary_computer:
+  catalog_url: "https://planetarycomputer.microsoft.com/api/stac/v1"
+  collection: "sentinel-2-l2a"
+  query:
+    eo:cloud_cover:
+      lt: 20
+  # Assets to download (band names in PC STAC)
+  assets:
+    - "B01"  # 443nm
+    - "B02"  # 490nm
+    - "B03"  # 560nm
+    - "B04"  # 665nm
+    - "B05"  # 705nm
+    - "B06"  # 740nm
+    - "B07"  # 783nm
+    - "B08"  # 842nm
+    - "B8A"  # 865nm
+    - "B09"  # 945nm
+    - "B11"  # 1610nm
+    - "B12"  # 2190nm
+    - "SCL"  # Scene Classification Layer
+    - "visual"  # RGB composite for quick look
+
+# Data storage
+storage:
+  raw_dir: "${paths.data_raw}/ichkeul"
+  processed_dir: "${paths.data_processed}/track_b"
+  # Use Zarr for chunked time series storage
+  timeseries_zarr: "${paths.data_processed}/track_b/ichkeul_timeseries.zarr"
+  features_parquet: "${paths.data_processed}/track_b/features.parquet"
+  anomaly_scores_parquet: "${paths.data_processed}/track_b/anomaly_scores.parquet"
+
+# Preprocessing (shared with Track A)
+preprocessing:
+  cloud_mask:
+    scl_cloud_classes: [3, 8, 9, 10, 11]
+    scl_water_class: 6
+  water_mask:
+    mndwi_threshold: 0.0
+    use_scl_water: true
+  resampling:
+    target_resolution: 10
+    method: "bilinear"
+  # Chunking for memory efficiency (16GB RAM)
+  chunking:
+    time: 1
+    y: 512
+    x: 512
+
+# Spectral indices (same as Track A + specific for anomaly detection)
+spectral_indices:
+  - "NDCI"
+  - "FAI"
+  - "CI_cyano"
+  - "NDVI"
+  - "MNDWI"
+  - "NDWI"
+  - "B5_B4_ratio"
+  - "B6_B5_ratio"
+  - "red_edge_slope"
+  - "brightness"      # Mean across visible bands
+  - "greenness"       # Mean green/NIR
+
+# Anomaly Detection Parameters
+anomaly:
+  # Isolation Forest
+  isolation_forest:
+    n_estimators: 200
+    max_samples: "auto"
+    contamination: 0.05
+    max_features: 1.0
+    n_jobs: 4
+    random_state: 42
+
+  # Autoencoder
+  autoencoder:
+    input_dim: 20  # Number of features (bands + indices)
+    encoding_dims: [64, 32, 16]  # Encoder: 20->64->32->16
+    decoding_dims: [16, 32, 64, 20]  # Decoder: 16->32->64->20
+    activation: "relu"
+    dropout: 0.2
+    learning_rate: 1e-3
+    batch_size: 256
+    epochs: 100
+    early_stopping_patience: 10
+    weight_decay: 1e-5
+    # Training on "normal" data only (low NDCI quantile)
+    normal_quantile: 0.3  # Use lowest 30% NDCI as "normal"
+
+  # Anomaly scoring
+  scoring:
+    method: "reconstruction_error"  # For AE
+    # For IsoForest: "path_length" (negative = anomaly)
+    aggregation: "pixel"  # or "patch"
+    temporal_smoothing:
+      enabled: true
+      window: 3  # months
+
+# Validation (no ground truth - use internal consistency)
+validation:
+  # Temporal consistency: anomalies should persist or follow seasonal patterns
+  temporal_consistency:
+    min_persistence: 2  # months
+    seasonal_expected: [6, 7, 8, 9, 10]  # Jun-Oct (summer/autumn blooms)
+
+  # Correlation with physical indices
+  index_correlation:
+    indices: ["NDCI", "FAI", "MNDWI"]
+    min_correlation: 0.3
+
+  # Literature cross-reference
+  literature_events:
+    - period: "2003-2004"
+      source: "ANPE report"
+      description: "Extensive Chlorophyceae/Charophyceae coverage ~50 km2"
+    - period: "2020-2023"
+      source: "GlobWetland Africa"
+      description: "Seasonal Chlorophyll-a peaks summer/autumn"

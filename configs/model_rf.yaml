@@ -1,0 +1,27 @@
+# Random Forest Configuration
+
+model:
+  n_estimators: 500
+  max_depth: 15
+  min_samples_split: 5
+  min_samples_leaf: 2
+  max_features: "sqrt"
+  class_weight: "balanced"
+  bootstrap: true
+  oob_score: true
+  n_jobs: 4
+  random_state: 42
+  verbose: 0
+
+# Training
+training:
+  cv_strategy: "spatial_temporal"  # spatial, temporal, spatial_temporal
+  n_splits: 5
+  temporal_gap: 1
+
+# MLflow
+mlflow:
+  experiment_name: "track_a_rf"
+  tags:
+    model_type: "RandomForest"
+    track: "A"

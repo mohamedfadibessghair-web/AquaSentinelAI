@@ -1,0 +1,48 @@
+# Deep Learning (CNN) Configuration
+
+model:
+  name: "spectral_cnn"  # spectral_cnn, spectral_cnn_attention, tiny_cnn_2d, multiscale_cnn_2d
+  n_bands: 10
+  n_classes: 3
+  # SpectralCNN1D params
+  channels: [32, 64, 128]
+  kernel_sizes: [3, 3, 3]
+  dropout: 0.3
+  fc_hidden: [64, 32]
+  use_batch_norm: true
+  global_pool: "avg"
+  # TinyCNN2D params
+  patch_size: 32
+  # MultiScaleCNN2D params
+  # (uses its own architecture)
+
+training:
+  learning_rate: 1e-3
+  weight_decay: 1e-4
+  optimizer: "adamw"
+  scheduler: "reduce_on_plateau"
+  scheduler_params:
+    factor: 0.5
+    patience: 10
+    min_lr: 1e-6
+  class_weights: null  # Auto-computed
+  label_smoothing: 0.1
+  max_epochs: 50
+  batch_size: 32
+  num_workers: 0  # 0 for Windows/CPU
+  accelerator: "cpu"
+  devices: 1
+  precision: "32-true"
+  early_stopping_patience: 15
+  log_confusion_matrix: true
+
+  # Cross-validation
+  cv_strategy: "spatial_temporal"
+  n_splits: 5
+  temporal_gap: 1
+
+mlflow:
+  experiment_name: "track_a_cnn"
+  tags:
+    model_type: "CNN"
+    track: "A"
